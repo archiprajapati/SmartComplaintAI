@@ -1,0 +1,409 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Complaints | SmartComplaintAI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .tracking-container {
+            min-height: 100vh;
+            padding: 50px 20px;
+            background: #f5f8fc;
+        }
+
+        .tracking-content {
+            max-width: 1250px;
+            margin: auto;
+        }
+
+        .tracking-content h1 {
+            color: #172033;
+            margin-bottom: 10px;
+        }
+
+        .tracking-intro {
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        .tracking-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .new-complaint-btn {
+            padding: 12px 20px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .new-complaint-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .notification-btn {
+            position: relative;
+            padding: 12px 17px;
+            background: #ffffff;
+            color: #172033;
+            border: 1px solid #dbe3ef;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .notification-btn:hover {
+            background: #eff6ff;
+        }
+
+        .notification-count {
+            position: absolute;
+            top: -9px;
+            right: -9px;
+            min-width: 21px;
+            height: 21px;
+            padding: 2px 5px;
+            background: #dc2626;
+            color: white;
+            border-radius: 50px;
+            font-size: 11px;
+            text-align: center;
+            line-height: 17px;
+            font-weight: 700;
+        }
+
+        .logout-btn {
+            padding: 12px 20px;
+            background: #dc2626;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .logout-btn:hover {
+            background: #b91c1c;
+        }
+
+        .complaint-table-wrapper {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1100px;
+        }
+
+        th, td {
+            padding: 17px 14px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+
+        th {
+            color: #475569;
+            background: #f8fafc;
+            font-size: 14px;
+        }
+
+        td {
+            color: #334155;
+            font-size: 14px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .pending {
+            color: #92400e;
+            background: #fef3c7;
+        }
+
+        .progress {
+            color: #1d4ed8;
+            background: #dbeafe;
+        }
+
+        .resolved {
+            color: #166534;
+            background: #dcfce7;
+        }
+
+        .admin-response {
+            min-width: 200px;
+            max-width: 300px;
+            padding: 12px;
+            background: #eff6ff;
+            border-left: 4px solid #2563eb;
+            border-radius: 7px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .waiting-response {
+            color: #92400e;
+            background: #fef3c7;
+            padding: 9px 12px;
+            border-radius: 7px;
+            display: inline-block;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 35px;
+            color: #64748b;
+        }
+
+        .flash-message {
+            padding: 12px 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .back-link {
+            display: block;
+            margin-top: 25px;
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        @media (max-width: 600px) {
+            .complaint-table-wrapper {
+                padding: 12px;
+            }
+
+            .header-actions {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="tracking-container">
+
+        <div class="tracking-content">
+
+            <div class="tracking-header">
+
+                <div>
+                    <h1>My Complaints</h1>
+
+                    <p class="tracking-intro">
+                        Track your complaints, AI analysis,
+                        progress and administrator responses.
+                    </p>
+                </div>
+
+                <div class="header-actions">
+
+                    <!-- Notification Bell -->
+
+                    <a href="{{ url_for('customer_notifications') }}"
+                       class="notification-btn"
+                       aria-label="Open notifications">
+
+                        🔔 Notifications
+
+                        {% if unread_count|default(0) > 0 %}
+
+                        <span class="notification-count">
+                            {{ unread_count }}
+                        </span>
+
+                        {% endif %}
+
+                    </a>
+
+                    <a href="{{ url_for('submit_complaint_page') }}"
+                       class="new-complaint-btn">
+                        + New Complaint
+                    </a>
+
+                    <a href="{{ url_for('logout') }}"
+                       class="logout-btn">
+                        Logout
+                    </a>
+
+                </div>
+
+            </div>
+
+
+            <!-- Flash Messages -->
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+
+                {% for category, message in messages %}
+
+                    <div class="flash-message">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endwith %}
+
+
+            <!-- Complaint Table -->
+
+            <div class="complaint-table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Ticket ID</th>
+                            <th>Title</th>
+                            <th>Product / Service</th>
+                            <th>AI Category</th>
+                            <th>Priority</th>
+                            <th>Sentiment</th>
+                            <th>AI Confidence</th>
+                            <th>Status</th>
+                            <th>Admin Response</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for complaint in complaints %}
+
+                        <tr>
+
+                            <td>{{ complaint.ticket_id }}</td>
+
+                            <td>{{ complaint.title }}</td>
+
+                            <td>{{ complaint.product_service }}</td>
+
+                            <td>
+                                {{ complaint.category or "Pending AI Analysis" }}
+                            </td>
+
+                            <td>
+                                {{ complaint.priority or "Pending" }}
+                            </td>
+
+                            <td>
+                                {{ complaint.sentiment or "Pending" }}
+                            </td>
+
+                            <td>
+                                {% if complaint.confidence_score is not none %}
+                                    {{ complaint.confidence_score }}%
+                                {% else %}
+                                    Pending
+                                {% endif %}
+                            </td>
+
+                            <td>
+
+                                {% if complaint.status == "Resolved" %}
+
+                                    <span class="status resolved">
+                                        Resolved
+                                    </span>
+
+                                {% elif complaint.status == "In Progress" %}
+
+                                    <span class="status progress">
+                                        In Progress
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="status pending">
+                                        Pending
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if complaint.admin_response %}
+
+                                    <div class="admin-response">
+                                        {{ complaint.admin_response }}
+                                    </div>
+
+                                {% else %}
+
+                                    <span class="waiting-response">
+                                        Waiting for admin response
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>{{ complaint.created_at }}</td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="10" class="empty-message">
+                                No complaints submitted yet.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <a href="{{ url_for('home') }}" class="back-link">
+                ← Back to Home
+            </a>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

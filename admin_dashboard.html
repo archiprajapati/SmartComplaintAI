@@ -1,0 +1,644 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | SmartComplaintAI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            background: #f5f8fc;
+            font-family: Arial, sans-serif;
+        }
+
+        .admin-container {
+            max-width: 1450px;
+            margin: auto;
+            padding: 35px 25px;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .admin-header h1 {
+            color: #172033;
+            margin-bottom: 8px;
+        }
+
+        .admin-header p {
+            color: #64748b;
+        }
+
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            padding: 11px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .dashboard-section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+
+        /* Search and Filter Section */
+
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .filter-section h3 {
+            color: #172033;
+            margin-bottom: 15px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .filter-group label {
+            display: block;
+            color: #475569;
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 7px;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            box-sizing: border-box;
+            background: white;
+        }
+
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        .filter-actions {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 18px;
+            flex-wrap: wrap;
+        }
+
+        .reset-btn {
+            background: #64748b;
+        }
+
+        .reset-btn:hover {
+            background: #475569;
+        }
+
+        .complaint-count {
+            color: #475569;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        table {
+            width: 100%;
+            min-width: 1250px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 14px;
+        }
+
+        td {
+            color: #334155;
+            font-size: 14px;
+        }
+
+        select, textarea {
+            width: 100%;
+            padding: 9px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            min-width: 190px;
+            min-height: 90px;
+            resize: vertical;
+            font-family: Arial, sans-serif;
+        }
+
+        button {
+            padding: 9px 14px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .response-btn {
+            background: #16a34a;
+        }
+
+        .response-btn:hover {
+            background: #15803d;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+
+        .no-filter-results {
+            display: none;
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+        }
+
+        @media (max-width: 900px) {
+            .filter-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .admin-container {
+                padding: 20px 12px;
+            }
+
+            .dashboard-section {
+                padding: 15px;
+            }
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="admin-container">
+
+    <!-- Dashboard Header -->
+
+    <div class="admin-header">
+
+        <div>
+            <h1>SmartComplaintAI Admin Dashboard</h1>
+            <p>Welcome to SmartComplaintAI Management Panel</p>
+        </div>
+
+        <a href="{{ url_for('logout') }}" class="logout-btn">
+            Logout
+        </a>
+
+    </div>
+
+    <!-- Complaint Management -->
+
+    <div class="dashboard-section">
+
+        <h2>Complaint Management</h2>
+
+        <!-- Search and Filters -->
+
+        <div class="filter-section">
+
+            <h3>Search and Filter Complaints</h3>
+
+            <div class="filter-grid">
+
+                <div class="filter-group">
+
+                    <label for="searchComplaint">
+                        Search Complaint
+                    </label>
+
+                    <input
+                        type="text"
+                        id="searchComplaint"
+                        placeholder="Ticket ID, customer, title..."
+                    >
+
+                </div>
+
+                <div class="filter-group">
+
+                    <label for="categoryFilter">
+                        Filter by Category
+                    </label>
+
+                    <select id="categoryFilter">
+
+                        <option value="">All Categories</option>
+                        <option value="Payment">Payment</option>
+                        <option value="Delivery">Delivery</option>
+                        <option value="Service">Service</option>
+                        <option value="Technical">Technical</option>
+                        <option value="Other">Other</option>
+
+                    </select>
+
+                </div>
+
+                <div class="filter-group">
+
+                    <label for="priorityFilter">
+                        Filter by Priority
+                    </label>
+
+                    <select id="priorityFilter">
+
+                        <option value="">All Priorities</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+
+                    </select>
+
+                </div>
+
+                <div class="filter-group">
+
+                    <label for="statusFilter">
+                        Filter by Status
+                    </label>
+
+                    <select id="statusFilter">
+
+                        <option value="">All Statuses</option>
+                        <option value="Pending">Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <div class="filter-actions">
+
+                <button type="button"
+                        class="reset-btn"
+                        id="resetFilters">
+                    Reset Filters
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- Complaint Count -->
+
+        <p class="complaint-count" id="complaintCount">
+            Showing complaints
+        </p>
+
+        <!-- Complaints Table -->
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Ticket ID</th>
+                    <th>Customer</th>
+                    <th>Complaint</th>
+                    <th>AI Category</th>
+                    <th>AI Priority</th>
+                    <th>Sentiment</th>
+                    <th>Confidence</th>
+                    <th>Status</th>
+                    <th>Update Status</th>
+                    <th>Admin Response</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="complaintTableBody">
+
+                {% for complaint in complaints %}
+
+                <tr class="complaint-row">
+
+                    <td>
+                        {{ complaint.ticket_id }}
+                    </td>
+
+                    <td>
+                        <strong>{{ complaint.full_name }}</strong>
+                        <br>
+                        {{ complaint.email }}
+                    </td>
+
+                    <td>
+                        <strong>{{ complaint.title }}</strong>
+                        <br><br>
+                        {{ complaint.description }}
+                    </td>
+
+                    <td>
+                        {{ complaint.category or "Pending" }}
+                    </td>
+
+                    <td>
+                        {{ complaint.priority or "Pending" }}
+                    </td>
+
+                    <td>
+                        {{ complaint.sentiment or "Pending" }}
+                    </td>
+
+                    <td>
+                        {% if complaint.confidence_score is not none %}
+                            {{ complaint.confidence_score }}%
+                        {% else %}
+                            Pending
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {{ complaint.status }}
+                    </td>
+
+                    <!-- Update Status -->
+
+                    <td>
+
+                        <form method="POST"
+                              action="{{ url_for('update_complaint_status', complaint_id=complaint.id) }}">
+
+                            <select name="status" required>
+
+                                <option value="Pending"
+                                    {% if complaint.status == 'Pending' %}selected{% endif %}>
+                                    Pending
+                                </option>
+
+                                <option value="In Progress"
+                                    {% if complaint.status == 'In Progress' %}selected{% endif %}>
+                                    In Progress
+                                </option>
+
+                                <option value="Resolved"
+                                    {% if complaint.status == 'Resolved' %}selected{% endif %}>
+                                    Resolved
+                                </option>
+
+                            </select>
+
+                            <button type="submit">
+                                Update Status
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                    <!-- Admin Response -->
+
+                    <td>
+
+                        <form method="POST"
+                              action="{{ url_for('admin_response', complaint_id=complaint.id) }}">
+
+                            <textarea
+                                name="response"
+                                placeholder="Write your response to the customer..."
+                                required></textarea>
+
+                            <button type="submit" class="response-btn">
+                                Send Response
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="10" class="empty-message">
+                        No complaints available.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        <div class="no-filter-results" id="noFilterResults">
+            <h3>No matching complaints found</h3>
+            <p>Try changing your search or filter options.</p>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- SEARCH AND FILTER JAVASCRIPT -->
+
+<script>
+
+    const searchInput = document.getElementById("searchComplaint");
+
+    const categoryFilter = document.getElementById("categoryFilter");
+
+    const priorityFilter = document.getElementById("priorityFilter");
+
+    const statusFilter = document.getElementById("statusFilter");
+
+    const resetButton = document.getElementById("resetFilters");
+
+    const complaintRows = document.querySelectorAll(".complaint-row");
+
+    const complaintCount = document.getElementById("complaintCount");
+
+    const noFilterResults = document.getElementById("noFilterResults");
+
+
+    function filterComplaints() {
+
+        const searchValue = searchInput.value.toLowerCase().trim();
+
+        const selectedCategory = categoryFilter.value.toLowerCase();
+
+        const selectedPriority = priorityFilter.value.toLowerCase();
+
+        const selectedStatus = statusFilter.value.toLowerCase();
+
+        let visibleCount = 0;
+
+        complaintRows.forEach(row => {
+
+            const cells = row.querySelectorAll("td");
+
+            if (cells.length < 8) {
+                return;
+            }
+
+            const ticketId = cells[0].textContent.toLowerCase();
+
+            const customer = cells[1].textContent.toLowerCase();
+
+            const complaint = cells[2].textContent.toLowerCase();
+
+            const category = cells[3].textContent.trim().toLowerCase();
+
+            const priority = cells[4].textContent.trim().toLowerCase();
+
+            const status = cells[7].textContent.trim().toLowerCase();
+
+
+            const matchesSearch =
+                ticketId.includes(searchValue) ||
+                customer.includes(searchValue) ||
+                complaint.includes(searchValue);
+
+            const matchesCategory =
+                !selectedCategory ||
+                category === selectedCategory;
+
+            const matchesPriority =
+                !selectedPriority ||
+                priority === selectedPriority;
+
+            const matchesStatus =
+                !selectedStatus ||
+                status === selectedStatus;
+
+
+            if (
+                matchesSearch &&
+                matchesCategory &&
+                matchesPriority &&
+                matchesStatus
+            ) {
+
+                row.style.display = "";
+
+                visibleCount++;
+
+            } else {
+
+                row.style.display = "none";
+
+            }
+
+        });
+
+
+        // Update complaint count
+
+        complaintCount.textContent =
+            "Showing " + visibleCount +
+            " of " + complaintRows.length +
+            " complaints";
+
+
+        // Show message when no results match
+
+        if (visibleCount === 0 && complaintRows.length > 0) {
+
+            noFilterResults.style.display = "block";
+
+        } else {
+
+            noFilterResults.style.display = "none";
+
+        }
+
+    }
+
+
+    // Search while typing
+
+    searchInput.addEventListener("input", filterComplaints);
+
+
+    // Apply filters
+
+    categoryFilter.addEventListener("change", filterComplaints);
+
+    priorityFilter.addEventListener("change", filterComplaints);
+
+    statusFilter.addEventListener("change", filterComplaints);
+
+
+    // Reset all filters
+
+    resetButton.addEventListener("click", function() {
+
+        searchInput.value = "";
+
+        categoryFilter.value = "";
+
+        priorityFilter.value = "";
+
+        statusFilter.value = "";
+
+        filterComplaints();
+
+    });
+
+
+    // Initial complaint count
+
+    filterComplaints();
+
+</script>
+
+</body>
+</html>

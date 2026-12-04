@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# Private configuration
+.env
+.env.*
+!.env.example
+
+# Database backups
+*.sql
+*.db
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs
+*.log

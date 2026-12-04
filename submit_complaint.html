@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Submit Complaint | SmartComplaintAI</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .complaint-container {
+            min-height: 100vh;
+            padding: 50px 20px;
+            background: #f5f8fc;
+        }
+
+        .complaint-card {
+            max-width: 750px;
+            margin: auto;
+            padding: 40px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.08);
+        }
+
+        .complaint-card h1 {
+            color: #172033;
+            margin-bottom: 10px;
+        }
+
+        .complaint-card .intro {
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 9px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: Arial, sans-serif;
+        }
+
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .submit-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 22px;
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .form-note {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 7px;
+        }
+
+        @media (max-width: 600px) {
+            .complaint-card {
+                padding: 25px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="complaint-container">
+
+        <div class="complaint-card">
+
+            <h1>Submit a Complaint</h1>
+
+            <p class="intro">
+                Tell us about your issue. Our AI system will help
+                analyze and prioritize your complaint.
+            </p>
+
+            <form method="POST" action="{{ url_for('submit_complaint_page') }}">
+
+                <div class="form-group">
+                    <label for="title">Complaint Title</label>
+
+                    <input type="text"
+                           id="title"
+                           name="title"
+                           placeholder="Enter a short complaint title"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="product_service">Product / Service</label>
+
+                    <select id="product_service"
+                            name="product_service"
+                            required>
+
+                        <option value="">Select a product or service</option>
+                        <option value="Banking">Banking</option>
+                        <option value="Shopping">Online Shopping</option>
+                        <option value="Telecommunication">Telecommunication</option>
+                        <option value="Healthcare">Healthcare</option>
+                        <option value="Education">Education</option>
+                        <option value="Other">Other</option>
+
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="category">Complaint Category</label>
+
+                    <select id="category" name="category">
+
+                        <option value="">Let AI suggest a category</option>
+                        <option value="Payment">Payment Issue</option>
+                        <option value="Delivery">Delivery Issue</option>
+                        <option value="Service">Service Issue</option>
+                        <option value="Technical">Technical Issue</option>
+                        <option value="Other">Other</option>
+
+                    </select>
+
+                    <p class="form-note">
+                        AI will also analyze your complaint and suggest a category.
+                    </p>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Complaint Description</label>
+
+                    <textarea id="description"
+                              name="description"
+                              placeholder="Explain your problem in detail..."
+                              required></textarea>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    Submit Complaint
+                </button>
+
+            </form>
+
+            <a href="{{ url_for('home') }}" class="back-link">
+                ← Back to Home
+            </a>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

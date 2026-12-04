@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Notifications | SmartComplaintAI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .notifications-container {
+            max-width: 900px;
+            margin: 60px auto;
+            padding: 25px;
+        }
+
+        .notification-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .notification-card.unread {
+            border-left: 5px solid #2563eb;
+            background: #eff6ff;
+        }
+
+        .notification-card h3 {
+            margin-bottom: 10px;
+        }
+
+        .notification-card p {
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+
+        .notification-meta {
+            color: #6b7280;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .read-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 9px 15px;
+            cursor: pointer;
+        }
+
+        .read-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .mark-all-container {
+            margin: 20px 0 25px;
+        }
+
+        .mark-all-btn {
+            background: #059669;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            padding: 11px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .mark-all-btn:hover {
+            background: #047857;
+        }
+
+        .empty-notifications {
+            text-align: center;
+            padding: 40px;
+            background: #f9fafb;
+            border-radius: 12px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .notification-summary {
+            color: #4b5563;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="notifications-container">
+
+        <a href="{{ url_for('my_complaints_page') }}"
+           class="back-link">
+            ← Back to My Complaints
+        </a>
+
+        <h1>My Notifications</h1>
+
+        <p class="notification-summary"
+           data-unread="{{ unread_count }}">
+            You have {{ unread_count }} unread notification(s).
+        </p>
+
+        {% if unread_count > 0 %}
+
+        <div class="mark-all-container">
+
+            <form method="POST"
+                  action="{{ url_for('mark_all_notifications_read') }}">
+
+                <button type="submit" class="mark-all-btn">
+                    ✓ Mark All as Read
+                </button>
+
+            </form>
+
+        </div>
+
+        {% endif %}
+
+        {% for notification in notifications %}
+
+        <div class="notification-card
+            {% if not notification.is_read %}unread{% endif %}">
+
+            <h3>
+                {{ notification.notification_type }}
+            </h3>
+
+            <p>
+                {{ notification.message }}
+            </p>
+
+            <div class="notification-meta">
+
+                Ticket ID: {{ notification.ticket_id }}
+
+                <br>
+
+                Date: {{ notification.created_at }}
+
+                <br>
+
+                Status:
+
+                {% if notification.is_read %}
+                    Read
+                {% else %}
+                    Unread
+                {% endif %}
+
+            </div>
+
+            {% if not notification.is_read %}
+
+            <form method="POST"
+                  action="{{ url_for(
+                      'mark_notification_read',
+                      notification_id=notification.id
+                  ) }}">
+
+                <button type="submit" class="read-btn">
+                    Mark as Read
+                </button>
+
+            </form>
+
+            {% endif %}
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-notifications">
+
+            <h3>No notifications yet</h3>
+
+            <p>
+                Updates from the support team will appear here.
+            </p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <!-- AUTOMATIC NOTIFICATION UPDATES -->
+
+    <script>
+
+        function updateNotificationCount() {
+
+            fetch("{{ url_for('notification_status') }}")
+                .then(response => {
+
+                    if (!response.ok) {
+                        throw new Error(
+                            "Unable to fetch notifications"
+                        );
+                    }
+
+                    return response.json();
+
+                })
+                .then(data => {
+
+                    if (!data.success) {
+                        return;
+                    }
+
+                    const summary = document.querySelector(
+                        ".notification-summary"
+                    );
+
+                    if (!summary) {
+                        return;
+                    }
+
+                    // Get current unread count
+                    const currentCount = parseInt(
+                        summary.dataset.unread || "0",
+                        10
+                    );
+
+                    // Update unread count
+                    summary.textContent =
+                        "You have " +
+                        data.unread_count +
+                        " unread notification(s).";
+
+                    // Refresh page when a new unread notification arrives
+                    if (data.unread_count > currentCount) {
+
+                        location.reload();
+                        return;
+
+                    }
+
+                    // Save latest unread count
+                    summary.dataset.unread =
+                        data.unread_count;
+
+                })
+                .catch(error => {
+
+                    console.error(
+                        "Notification update error:",
+                        error
+                    );
+
+                });
+
+        }
+
+        // Check for notifications every 10 seconds
+        setInterval(updateNotificationCount, 10000);
+
+    </script>
+
+</body>
+</html>
