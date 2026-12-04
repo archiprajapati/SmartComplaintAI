@@ -2,6 +2,4 @@ Flask
 Werkzeug
 mysql-connector-python
 gunicorn
-torch
-transformers
 python-dotenv
