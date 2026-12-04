@@ -1,61 +1,126 @@
 
-from transformers import pipeline
+import re
 
-CATEGORY_MODEL = "valhalla/distilbart-mnli-12-1"
-SENTIMENT_MODEL = "distilbert/distilbert-base-uncased-finetuned-sst-2-english"
 
-CATEGORIES = [
-    "Payment",
-    "Delivery",
-    "Service",
-    "Technical",
-    "Other"
+CATEGORIES = {
+    "Payment": [
+        "payment", "paid", "refund", "transaction",
+        "billing", "bill", "charged", "money",
+        "upi", "debit", "credit", "invoice",
+        "double payment", "charged twice"
+    ],
+
+    "Delivery": [
+        "delivery", "delivered", "shipment",
+        "shipping", "parcel", "package",
+        "courier", "tracking", "late delivery",
+        "not received", "damaged package"
+    ],
+
+    "Service": [
+        "service", "staff", "employee",
+        "customer support", "support",
+        "representative", "behaviour",
+        "rude", "response", "complaint"
+    ],
+
+    "Technical": [
+        "technical", "website", "application",
+        "app", "login", "password",
+        "error", "bug", "crash",
+        "not working", "failed", "server",
+        "loading", "software"
+    ]
+}
+
+
+POSITIVE_WORDS = [
+    "good", "great", "excellent", "happy",
+    "satisfied", "helpful", "resolved",
+    "fast", "wonderful", "perfect",
+    "thank", "appreciate", "love"
 ]
 
-_category_classifier = None
-_sentiment_classifier = None
+
+NEGATIVE_WORDS = [
+    "bad", "poor", "worst", "angry",
+    "disappointed", "unhappy", "terrible",
+    "fraud", "stolen", "damaged",
+    "delayed", "late", "failed",
+    "problem", "issue", "not working",
+    "useless", "rude", "hacked"
+]
 
 
-def load_ai_models():
-    global _category_classifier, _sentiment_classifier
+HIGH_PRIORITY_WORDS = [
+    "fraud", "unauthorized", "hacked",
+    "stolen", "security breach",
+    "emergency", "urgent", "charged twice"
+]
 
-    if _category_classifier is None:
-        _category_classifier = pipeline(
-            "zero-shot-classification",
-            model=CATEGORY_MODEL,
-            device=-1
-        )
 
-    if _sentiment_classifier is None:
-        _sentiment_classifier = pipeline(
-            "sentiment-analysis",
-            model=SENTIMENT_MODEL,
-            device=-1
-        )
+MEDIUM_PRIORITY_WORDS = [
+    "refund", "delay", "damaged",
+    "error", "failed", "not working",
+    "problem", "issue"
+]
+
+
+def count_matches(text, keywords):
+    count = 0
+
+    for keyword in keywords:
+        pattern = r"\b" + re.escape(keyword) + r"\b"
+
+        if re.search(pattern, text):
+            count += 1
+
+    return count
+
+
+def predict_category(text):
+
+    scores = {}
+
+    for category, keywords in CATEGORIES.items():
+        scores[category] = count_matches(text, keywords)
+
+    best_category = max(scores, key=scores.get)
+    best_score = scores[best_category]
+
+    if best_score == 0:
+        return "Other", 35.0
+
+    total_score = sum(scores.values())
+
+    confidence = (best_score / total_score) * 100
+
+    return best_category, round(confidence, 2)
 
 
 def predict_priority(text):
-    text = text.lower()
 
-    high_words = [
-        "fraud", "unauthorized", "hacked",
-        "stolen", "security breach",
-        "emergency", "urgent", "charged twice"
-    ]
-
-    medium_words = [
-        "refund", "delay", "damaged",
-        "error", "failed", "not working",
-        "problem", "issue"
-    ]
-
-    if any(word in text for word in high_words):
+    if count_matches(text, HIGH_PRIORITY_WORDS) > 0:
         return "High"
 
-    if any(word in text for word in medium_words):
+    if count_matches(text, MEDIUM_PRIORITY_WORDS) > 0:
         return "Medium"
 
     return "Low"
+
+
+def predict_sentiment(text):
+
+    positive_count = count_matches(text, POSITIVE_WORDS)
+    negative_count = count_matches(text, NEGATIVE_WORDS)
+
+    if positive_count > negative_count:
+        return "Positive"
+
+    if negative_count > positive_count:
+        return "Negative"
+
+    return "Neutral"
 
 
 def analyze_complaint(complaint_text):
@@ -63,36 +128,13 @@ def analyze_complaint(complaint_text):
     if not complaint_text or not complaint_text.strip():
         raise ValueError("Complaint cannot be empty.")
 
-    load_ai_models()
+    text = complaint_text.strip().lower()[:3000]
 
-    text = complaint_text.strip()[:3000]
-
-    category_result = _category_classifier(
-        text,
-        candidate_labels=CATEGORIES,
-        hypothesis_template="This customer complaint is about {}.",
-        multi_label=False
-    )
-
-    category = category_result["labels"][0]
-
-    confidence = round(
-        float(category_result["scores"][0]) * 100,
-        2
-    )
-
-    sentiment_result = _sentiment_classifier(text)[0]
-
-    sentiment_label = sentiment_result["label"]
-
-    if sentiment_result["score"] < 0.65:
-        sentiment = "Neutral"
-    elif sentiment_label == "POSITIVE":
-        sentiment = "Positive"
-    else:
-        sentiment = "Negative"
+    category, confidence = predict_category(text)
 
     priority = predict_priority(text)
+
+    sentiment = predict_sentiment(text)
 
     return {
         "category": category,
