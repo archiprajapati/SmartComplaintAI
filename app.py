@@ -608,9 +608,7 @@ def submit_complaint_page():
             cursor.close()
 
         connection.close()
-
-
-# =====================================================
+        # =====================================================
 # CUSTOMER - MY COMPLAINTS
 # =====================================================
 
@@ -644,7 +642,9 @@ def my_complaints_page():
 
         unread_count = notification_data["unread_count"]
 
-        # Get customer's complaints
+        # Get customer's complaints.
+        # These joins avoid subqueries inside JOIN ON,
+        # which are not supported by TiDB.
         cursor.execute("""
             SELECT
                 c.id,
@@ -659,23 +659,29 @@ def my_complaints_page():
                 c.created_at,
 
                 ap.confidence_score,
-
-                (
-                    SELECT cr.response
-                    FROM complaint_responses cr
-                    WHERE cr.complaint_id = c.id
-                    ORDER BY cr.created_at DESC, cr.id DESC
-                    LIMIT 1
-                ) AS admin_response
+                cr.response AS admin_response
 
             FROM complaints c
 
+            LEFT JOIN (
+                SELECT complaint_id, MAX(id) AS latest_prediction_id
+                FROM ai_predictions
+                GROUP BY complaint_id
+            ) latest_ap
+                ON latest_ap.complaint_id = c.id
+
             LEFT JOIN ai_predictions ap
-                ON ap.id = (
-                    SELECT MAX(ap2.id)
-                    FROM ai_predictions ap2
-                    WHERE ap2.complaint_id = c.id
-                )
+                ON ap.id = latest_ap.latest_prediction_id
+
+            LEFT JOIN (
+                SELECT complaint_id, MAX(id) AS latest_response_id
+                FROM complaint_responses
+                GROUP BY complaint_id
+            ) latest_cr
+                ON latest_cr.complaint_id = c.id
+
+            LEFT JOIN complaint_responses cr
+                ON cr.id = latest_cr.latest_response_id
 
             WHERE c.user_id = %s
 
@@ -750,29 +756,34 @@ def admin_dashboard_page():
                 c.created_at,
 
                 ap.confidence_score,
-
                 u.full_name,
                 u.email,
-
-                (
-                    SELECT cr.response
-                    FROM complaint_responses cr
-                    WHERE cr.complaint_id = c.id
-                    ORDER BY cr.created_at DESC, cr.id DESC
-                    LIMIT 1
-                ) AS admin_response
+                cr.response AS admin_response
 
             FROM complaints c
 
             INNER JOIN users u
                 ON c.user_id = u.id
 
+            LEFT JOIN (
+                SELECT complaint_id, MAX(id) AS latest_prediction_id
+                FROM ai_predictions
+                GROUP BY complaint_id
+            ) latest_ap
+                ON latest_ap.complaint_id = c.id
+
             LEFT JOIN ai_predictions ap
-                ON ap.id = (
-                    SELECT MAX(ap2.id)
-                    FROM ai_predictions ap2
-                    WHERE ap2.complaint_id = c.id
-                )
+                ON ap.id = latest_ap.latest_prediction_id
+
+            LEFT JOIN (
+                SELECT complaint_id, MAX(id) AS latest_response_id
+                FROM complaint_responses
+                GROUP BY complaint_id
+            ) latest_cr
+                ON latest_cr.complaint_id = c.id
+
+            LEFT JOIN complaint_responses cr
+                ON cr.id = latest_cr.latest_response_id
 
             ORDER BY c.created_at DESC
         """)
@@ -806,9 +817,7 @@ def admin_dashboard_page():
             cursor.close()
 
         connection.close()
-
-
-# =====================================================
+        # =====================================================
 # ADMIN - UPDATE COMPLAINT STATUS
 # =====================================================
 
@@ -1032,6 +1041,7 @@ def admin_response(complaint_id):
         connection.close()
 
     return redirect(url_for("admin_dashboard_page"))
+
 
 # =====================================================
 # CUSTOMER - VIEW NOTIFICATIONS
@@ -1294,4 +1304,4 @@ def notification_status():
 
 if __name__ == "__main__":
 
-    app.run(debug=True)
+    app.run(debug=True) 
